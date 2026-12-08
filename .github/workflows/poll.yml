@@ -2,7 +2,7 @@ name: Polla Hertz Freerider
 
 on:
   schedule:
-    - cron: '3-59/10 * * * *'
+    - cron: '4-59/10 * * * *'
   workflow_dispatch:
   # Körs även när pollern ändras. Commit-meddelande med [notify-existing] skickar
   # alla resor som finns just nu till sajten (test av hela kedjan).
