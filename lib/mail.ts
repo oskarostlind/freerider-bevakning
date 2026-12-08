@@ -59,8 +59,16 @@ export function routeSummary(r: Route): string {
   return `${from} → ${to}${r.carModel ? `, ${r.carModel}` : ''}, ${formatTime(r.availableAt)} – ${formatTime(r.latestReturn)}`
 }
 
-export function matchesMail(to: string, items: { watchName: string; route: Route }[]): Mail {
+export function matchesMail(to: string, matched: { watchName: string; route: Route }[]): Mail {
   const app = appUrl()
+  // Samma resa kan träffa flera bevakningar – visa den en gång med alla bevakningsnamn.
+  const byRoute = new Map<string, { watchName: string; route: Route }>()
+  for (const m of matched) {
+    const seen = byRoute.get(m.route.id)
+    if (seen) seen.watchName += `, ${m.watchName}`
+    else byRoute.set(m.route.id, { ...m })
+  }
+  const items = [...byRoute.values()]
   const htmlItems = items
     .map(({ watchName, route: r }) => {
       const from = r.from.name || r.from.city || '?'
