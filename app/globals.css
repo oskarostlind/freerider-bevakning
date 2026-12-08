@@ -1,28 +1,219 @@
 @import 'tailwindcss';
 
+/*
+ * Freerider-bevakning — "avgångstavla för norra Sverige".
+ * Alla färger är tokens här; Tailwind-klasserna (bg-paper, text-pine …) pekar på dem.
+ * Ljust läge = varmt papper, mörkt läge = djup nattblå.
+ */
+:root {
+  color-scheme: light dark;
+
+  --paper: #f1efe8;
+  --surface: #fcfbf8;
+  --surface-2: #f6f4ee;
+  --ink: #1b221f;
+  --ink-soft: #3b423e;
+  --muted: #615d54;
+  --line: #dfdbd1;
+  --line-strong: #c9c4b8;
+
+  --pine: #1e4d3b;
+  --pine-hover: #163b2d;
+  --pine-ink: #f7f4ec;
+  --pine-text: #1d5a43;
+  --pine-soft: #e2ebe4;
+
+  --amber: #eaa21c;
+  --amber-ink: #2a1c00;
+  --amber-soft: #fbedcd;
+  --amber-text: #7f5200;
+
+  --danger: #a3302a;
+  --danger-soft: #f8e4e0;
+  --ok: #1d5a43;
+  --ok-soft: #e2ebe4;
+
+  --ring: #e09612;
+  --shadow: 0 1px 0 rgb(60 50 30 / 0.04), 0 8px 24px -16px rgb(60 50 30 / 0.28);
+  --topo-img: url('/topo-light.svg');
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0b1622;
+    --surface: #12202f;
+    --surface-2: #0f1c2a;
+    --ink: #e8edf1;
+    --ink-soft: #c6cfd8;
+    --muted: #93a2b1;
+    --line: #22354a;
+    --line-strong: #30475f;
+
+    --pine: #2c7556;
+    --pine-hover: #348663;
+    --pine-ink: #f4f8f5;
+    --pine-text: #82cfaa;
+    --pine-soft: #143429;
+
+    --amber: #f2b53f;
+    --amber-ink: #241800;
+    --amber-soft: #3a2c10;
+    --amber-text: #f5c96f;
+
+    --danger: #f2928a;
+    --danger-soft: #3b1d20;
+    --ok: #82cfaa;
+    --ok-soft: #143429;
+
+    --ring: #f2b53f;
+    --shadow: 0 1px 0 rgb(0 0 0 / 0.2), 0 10px 30px -18px rgb(0 0 0 / 0.7);
+    --topo-img: url('/topo-dark.svg');
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-pine: var(--pine);
+  --color-pine-hover: var(--pine-hover);
+  --color-pine-ink: var(--pine-ink);
+  --color-pine-text: var(--pine-text);
+  --color-pine-soft: var(--pine-soft);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-text: var(--amber-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-board), var(--font-text), ui-sans-serif, sans-serif;
+
+  --shadow-card: var(--shadow);
+}
+
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
-    @apply bg-neutral-50 text-neutral-900 antialiased;
+    @apply bg-paper font-sans text-ink antialiased;
+    font-feature-settings: 'kern';
+    min-height: 100dvh;
   }
   label {
-    @apply block text-sm font-medium text-neutral-700;
+    @apply block text-sm font-semibold text-ink-soft;
+  }
+  ::selection {
+    background: var(--amber-soft);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .input {
-    @apply mt-1 block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900;
+  .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
   }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .input {
+    @apply mt-1.5 block min-h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-base text-ink transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-muted/80;
+  }
+  .input:hover {
+    border-color: var(--muted);
+  }
+  .input:focus,
+  .input:focus-visible {
+    outline: none;
+    border-color: var(--pine-text);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 55%, transparent);
+  }
+  select.input {
+    @apply appearance-none pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.1rem;
+  }
+
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-pine px-4 py-2.5 text-[0.95rem] font-semibold text-pine-ink transition-[background-color,transform] duration-150 select-none hover:bg-pine-hover active:scale-[0.98] disabled:cursor-progress disabled:opacity-70;
   }
   .btn {
-    @apply inline-flex items-center justify-center rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-neutral-100;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-[background-color,transform] duration-150 select-none hover:bg-surface-2 active:scale-[0.98];
+  }
+  /* Overpass sitter högt i radboxen – flytta ner texten lite så den ser centrerad ut, men inte ikonerna. */
+  .btn-primary,
+  .btn {
+    padding-top: calc(0.625rem + 0.14em);
+    padding-bottom: calc(0.625rem - 0.14em);
+  }
+  .btn-primary > svg,
+  .btn > svg {
+    translate: 0 -0.14em;
+  }
+  .icon-btn {
+    @apply inline-flex size-11 items-center justify-center rounded-xl text-muted transition-[background-color,color,transform] duration-150 hover:bg-surface-2 hover:text-ink active:scale-95;
   }
   .card {
-    @apply rounded-xl border border-neutral-200 bg-white p-4 shadow-sm;
+    @apply rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5;
   }
   .link {
-    @apply font-medium underline underline-offset-2;
+    @apply font-semibold text-pine-text underline decoration-2 underline-offset-[3px] transition-colors hover:decoration-amber;
+  }
+
+  /* Höjdkurvor — en svag topografisk karta i bakgrunden (egenritad SVG i public/). */
+  .topo {
+    background-color: var(--paper);
+    background-image: var(--topo-img);
+    background-size: cover;
+    background-position: center;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface-2) 0%, var(--line) 50%, var(--surface-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

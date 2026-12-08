@@ -1,7 +1,7 @@
 import 'server-only'
 import { Resend } from 'resend'
 import { appUrl, env } from './env'
-import { HERTZ_BOOK_URL, type Route } from './hertz'
+import { HERTZ_BOOK_URL, bookingUrl, type Route } from './hertz'
 import { formatTime } from './time'
 
 export function escapeHtml(s: string): string {
@@ -75,16 +75,17 @@ export function matchesMail(to: string, matched: { watchName: string; route: Rou
       const dest = r.to.name || r.to.city || '?'
       return `<li style="margin-bottom:14px"><strong>${escapeHtml(from)} → ${escapeHtml(dest)}</strong><br>
 ${r.carModel ? `${escapeHtml(r.carModel)}<br>` : ''}Hämtas från ${escapeHtml(formatTime(r.availableAt))}, åter senast ${escapeHtml(formatTime(r.latestReturn))}<br>
-<span style="color:#666">Bevakning: ${escapeHtml(watchName)}</span></li>`
+<span style="color:#666">Bevakning: ${escapeHtml(watchName)}</span><br>
+<a href="${escapeHtml(bookingUrl(r))}">Boka den här resan</a></li>`
     })
     .join('')
-  const textItems = items.map(({ watchName, route }) => `- ${routeSummary(route)} (bevakning: ${watchName})`).join('\n')
+  const textItems = items.map(({ watchName, route }) => `- ${routeSummary(route)} (bevakning: ${watchName})\n  Boka: ${bookingUrl(route)}`).join('\n')
   const n = items.length
   return {
     to,
     subject: n === 1 ? `Ny Freerider-resa: ${routeSummary(items[0].route)}` : `${n} nya Freerider-resor matchar dina bevakningar`,
     html: layout(
-      `<p>${n === 1 ? 'En ny resa' : `${n} nya resor`} matchar dina bevakningar:</p><ul style="padding-left:18px">${htmlItems}</ul>${button(HERTZ_BOOK_URL, 'Boka hos Hertz')}<p><a href="${escapeHtml(app)}">Visa dina bevakningar</a></p>`,
+      `<p>${n === 1 ? 'En ny resa' : `${n} nya resor`} matchar dina bevakningar:</p><ul style="padding-left:18px">${htmlItems}</ul>${button(items.length === 1 ? bookingUrl(items[0].route) : HERTZ_BOOK_URL, 'Boka hos Hertz')}<p><a href="${escapeHtml(app)}">Visa dina bevakningar</a></p>`,
     ),
     text: `${n === 1 ? 'En ny resa' : `${n} nya resor`} matchar dina bevakningar:\n\n${textItems}\n\nBoka hos Hertz: ${HERTZ_BOOK_URL}\nDina bevakningar: ${app}`,
   }

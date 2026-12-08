@@ -2,6 +2,11 @@
 
 export const HERTZ_FEED_URL = 'https://www.hertzfreerider.se/api/transport-routes/?country=SWEDEN'
 export const HERTZ_BOOK_URL = 'https://www.hertzfreerider.se/sv-se/'
+
+/** Direktlänk till Hertz bokningsflöde för en resa (kräver inloggning hos Hertz; annars hamnar man på startsidan). */
+export function bookingUrl(route: { id: string }): string {
+  return /^\d+$/.test(route.id) ? `https://www.hertzfreerider.se/booking-flow/sv-se#id=${route.id}` : HERTZ_BOOK_URL
+}
 export const USER_AGENT = 'freerider-bevakning/1.0 (+info@oskarostlind.se)'
 
 export type Place = { name: string; city: string; lat: number | null; lon: number | null }

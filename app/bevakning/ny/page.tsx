@@ -1,12 +1,14 @@
+import { FormPage } from '@/components/FormPage'
 import { WatchForm } from '@/components/WatchForm'
 import { requireUser } from '@/lib/auth'
+
+export const metadata = { title: 'Ny bevakning' }
 
 export default async function NewWatchPage() {
   await requireUser()
   return (
-    <div className="card space-y-4">
-      <h1 className="text-xl font-semibold">Ny bevakning</h1>
+    <FormPage title="Ny bevakning" intro="Berätta vilken sträcka du vill åka, så mejlar vi när en matchande resa dyker upp.">
       <WatchForm />
-    </div>
+    </FormPage>
   )
 }
