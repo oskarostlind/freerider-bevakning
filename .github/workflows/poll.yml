@@ -1,0 +1,48 @@
+name: Polla Hertz Freerider
+
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: poll
+  cancel-in-progress: false
+
+env:
+  APP_URL: https://freerider-bevakning.vercel.app
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: poller
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Hämta state
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: seen-${{ github.run_id }}
+          restore-keys: seen-
+
+      - name: Kolla flödet
+        run: node poller/check.mjs
+
+      - name: Spara state
+        if: ${{ !cancelled() && hashFiles('state/changed') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: seen-${{ github.run_id }}
