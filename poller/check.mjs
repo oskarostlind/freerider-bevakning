@@ -78,7 +78,8 @@ try {
   fail(`kunde inte hämta flödet: ${err.message}`)
 }
 
-const seen = await readSeen()
+// NOTIFY_EXISTING=true: behandla alla resor i flödet som nya (sajten avgör vad som redan mejlats).
+const seen = process.env.NOTIFY_EXISTING === 'true' ? new Set() : await readSeen()
 const current = new Set(feed.keys())
 let delivered = new Set()
 let failed = false

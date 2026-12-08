@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '3-59/10 * * * *'
   workflow_dispatch:
+  # Körs även när pollern ändras. Commit-meddelande med [notify-existing] skickar
+  # alla resor som finns just nu till sajten (test av hela kedjan).
+  push:
+    branches: [main]
+    paths: ['.github/workflows/poll.yml', 'poller/**']
 
 permissions:
   id-token: write
@@ -38,6 +43,8 @@ jobs:
           restore-keys: seen-
 
       - name: Kolla flödet
+        env:
+          NOTIFY_EXISTING: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[notify-existing]') }}
         run: node poller/check.mjs
 
       - name: Spara state
