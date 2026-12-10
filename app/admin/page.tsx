@@ -1,4 +1,4 @@
-import { addInvite, removeInvite } from '@/app/actions/admin'
+import { addInvite, removeInvite, startSchedule } from '@/app/actions/admin'
 import { ActionForm } from '@/components/ActionForm'
 import { ConfirmButton } from '@/components/ConfirmButton'
 import { plural } from '@/components/display'
@@ -6,10 +6,56 @@ import { IconTrash } from '@/components/icons'
 import { Joined } from '@/components/Sep'
 import { requireAdmin } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { getScheduleStatus, type ScheduleStatus } from '@/lib/qstash'
 
 export const metadata = { title: 'Admin' }
 
 const dateFmt = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium', timeZone: 'Europe/Stockholm' })
+const dateTimeFmt = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Stockholm' })
+
+/** Läser schemat; fel hos QStash ska inte fälla adminsidan. */
+async function engineStatus(): Promise<ScheduleStatus | null | 'error'> {
+  try {
+    return await getScheduleStatus()
+  } catch (err) {
+    console.error('Kunde inte läsa QStash-schemat:', err instanceof Error ? err.message : 'okänt fel')
+    return 'error'
+  }
+}
+
+function EngineCard({ status }: { status: ScheduleStatus | null | 'error' }) {
+  const label =
+    status === null ? 'Inte konfigurerad' : status === 'error' ? 'Kunde inte läsa status' : !status.exists ? 'Inget schema' : status.isPaused ? 'Pausad' : 'Aktiv'
+  const active = status !== null && status !== 'error' && status.exists && !status.isPaused
+  const updated = status && status !== 'error' && status.updatedAt ? new Date(status.updatedAt) : null
+  return (
+    <section aria-labelledby="engine-title" className="card">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="engine-title" className="font-display text-2xl font-bold">
+          Bevakningsmotor
+        </h2>
+        <span className={`shrink-0 rounded-md px-1.5 py-px text-xs font-bold ${active ? 'bg-ok-soft text-ok' : 'bg-surface-2 text-muted'}`}>{label}</span>
+      </div>
+      <p className="mt-1 mb-4 text-sm text-muted">Kollar Hertz-flödet var 30:e minut via QStash och mejlar när nya resor matchar.</p>
+      {status === null ? (
+        <p className="text-sm text-ink-soft">Sätt QSTASH_TOKEN, QSTASH_CURRENT_SIGNING_KEY, QSTASH_NEXT_SIGNING_KEY och APP_URL för att starta.</p>
+      ) : status === 'error' ? null : status.exists ? (
+        <dl className="tnum grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted">Schema</dt>
+          <dd className="font-mono">{status.cron}</dd>
+          <dt className="text-muted">Resor som följs</dt>
+          <dd>{status.seenCount ?? 'ingen koll gjord än'}</dd>
+          <dt className="text-muted">Senast ändrat</dt>
+          <dd>{updated && !Number.isNaN(updated.getTime()) ? dateTimeFmt.format(updated) : '–'}</dd>
+        </dl>
+      ) : (
+        <ActionForm action={startSchedule} submitLabel="Starta schemat">
+          <p className="text-sm text-ink-soft">Första kollen sparar resorna som finns just nu utan att mejla.</p>
+        </ActionForm>
+      )}
+    </section>
+  )
+}
 
 function initials(email: string): string {
   const local = email.split('@')[0] ?? ''
@@ -34,11 +80,12 @@ function Avatar({ email, dashed }: { email: string; dashed?: boolean }) {
 export default async function AdminPage() {
   await requireAdmin()
   const sql = db()
-  const [users, invites] = await Promise.all([
+  const [users, invites, engine] = await Promise.all([
     sql`select id::text, email, is_admin, created_at,
           (select count(*)::int from watches w where w.user_id = u.id) as watches
         from users u order by created_at`,
     sql`select id::text, email, created_at from invites order by created_at`,
+    engineStatus(),
   ])
 
   return (
@@ -51,7 +98,8 @@ export default async function AdminPage() {
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[22rem_1fr]">
-      <section aria-labelledby="invite-title" className="card lg:sticky lg:top-24">
+      <div className="grid gap-8 lg:sticky lg:top-24">
+      <section aria-labelledby="invite-title" className="card">
         <h2 id="invite-title" className="font-display text-2xl font-bold">
           Bjud in
         </h2>
@@ -63,6 +111,8 @@ export default async function AdminPage() {
           </div>
         </ActionForm>
       </section>
+      <EngineCard status={engine} />
+      </div>
 
       <div className="grid min-w-0 gap-8">
         <section aria-labelledby="invites-title" className="min-w-0">

@@ -96,13 +96,24 @@ export function normalizeRoutes(json: unknown): Route[] {
   return out
 }
 
-/** Hämtar flödet (cachat 5 min av Next). Kastar vid fel. */
-export async function fetchRoutes(): Promise<Route[]> {
+async function getFeed(init: RequestInit & { next?: { revalidate: number } }): Promise<unknown> {
   const res = await fetch(HERTZ_FEED_URL, {
     headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-    next: { revalidate: 300 },
     signal: AbortSignal.timeout(15_000),
+    ...init,
   })
   if (!res.ok) throw new Error(`Hertz svarade ${res.status}`)
-  return normalizeRoutes(await res.json())
+  return res.json()
+}
+
+/** Hämtar flödet (cachat 5 min av Next). Kastar vid fel. */
+export async function fetchRoutes(): Promise<Route[]> {
+  return normalizeRoutes(await getFeed({ next: { revalidate: 300 } }))
+}
+
+/** Hämtar flödet utan cache (bevakningsmotorn). Kastar även vid oväntat format, så att state inte töms. */
+export async function fetchRoutesFresh(): Promise<Route[]> {
+  const json = await getFeed({ cache: 'no-store' })
+  if (!Array.isArray(json)) throw new Error('Oväntat format på flödet')
+  return normalizeRoutes(json)
 }

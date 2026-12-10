@@ -1,41 +1,21 @@
-import { z } from 'zod'
-import { db } from '@/lib/db'
-import { normalizeRoute, type Route } from '@/lib/hertz'
-import { matchesMail, routeSummary, sendMail } from '@/lib/mail'
-import { matches } from '@/lib/match'
-import { verifyGithubOidc } from '@/lib/oidc'
-import { listActiveWatchesWithEmail } from '@/lib/watches'
-
-export const runtime = 'nodejs'
-export const dynamic = 'force-dynamic'
-export const maxDuration = 60
-
-const MAX_BYTES = 2_000_000
-// Pollern skickar råa route-objekt från Hertz-flödet; normaliseringen sker här.
-const bodySchema = z.object({ routes: z.array(z.unknown()).max(500) })
+import 'server-only'
+import { db } from './db'
+import type { Route } from './hertz'
+import { matchesMail, routeSummary, sendMail } from './mail'
+import { matches } from './match'
+import { listActiveWatchesWithEmail } from './watches'
 
 type Pending = { email: string; notificationIds: string[]; items: { watchName: string; route: Route }[] }
 
-export async function POST(req: Request) {
-  if (!(await verifyGithubOidc(req.headers.get('authorization')))) {
-    return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 })
-  }
+export type NotifyResult = { matched: number; mailed: number; failed: number }
 
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_BYTES) {
-    return Response.json({ ok: false, error: 'too large' }, { status: 413 })
-  }
-  const text = await req.text()
-  if (text.length > MAX_BYTES) return Response.json({ ok: false, error: 'too large' }, { status: 413 })
-  let json: unknown
-  try {
-    json = JSON.parse(text)
-  } catch {
-    return Response.json({ ok: false, error: 'invalid json' }, { status: 400 })
-  }
-  const body = bodySchema.safeParse(json)
-  if (!body.success) return Response.json({ ok: false, error: 'invalid body' }, { status: 400 })
-
-  const routes = body.data.routes.map((r) => normalizeRoute(r)).filter((r): r is Route => r !== null)
+/**
+ * Matchar nya resor mot aktiva bevakningar och mejlar. Det enda stället som rör Neon i pollningen.
+ * Varje (bevakning, resa) mejlas en gång tack vare notifications-tabellen; misslyckas ett mejl
+ * tas raderna bort så att nästa körning försöker igen.
+ */
+export async function notifyNewRoutes(routes: Route[]): Promise<NotifyResult> {
+  if (routes.length === 0) return { matched: 0, mailed: 0, failed: 0 }
   const sql = db()
   const watches = await listActiveWatchesWithEmail()
   const now = new Date()
@@ -78,5 +58,5 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ ok: failed === 0, matched, mailed, failed }, { status: failed ? 500 : 200 })
+  return { matched, mailed, failed }
 }

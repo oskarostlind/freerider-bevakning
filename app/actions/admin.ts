@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { firstError, type FormState } from '@/lib/form'
 import { registerMail, sendMail } from '@/lib/mail'
+import { ensureSchedule } from '@/lib/qstash'
 import { signToken } from '@/lib/tokens'
 
 const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email('Ange en giltig e-postadress'))
@@ -36,4 +37,18 @@ export async function removeInvite(data: FormData): Promise<void> {
   if (!id.success) return
   await db()`delete from invites where id = ${id.data}`
   revalidatePath('/admin')
+}
+
+/** Skapar QStash-schemat för bevakningsmotorn om det saknas (befintligt state rörs inte). */
+export async function startSchedule(_: FormState, _data: FormData): Promise<FormState> {
+  await requireAdmin()
+  try {
+    const result = await ensureSchedule()
+    if (result === 'not-configured') return { error: 'QStash är inte konfigurerat (QSTASH_TOKEN och APP_URL krävs).' }
+    revalidatePath('/admin')
+    return { message: result === 'created' ? 'Schemat är startat' : 'Schemat fanns redan' }
+  } catch (err) {
+    console.error('Kunde inte starta schemat:', err instanceof Error ? err.message : 'okänt fel')
+    return { error: 'Kunde inte nå QStash. Försök igen om en stund.' }
+  }
 }

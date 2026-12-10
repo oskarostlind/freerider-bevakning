@@ -6,11 +6,9 @@ type Name =
   | 'ADMIN_EMAIL'
   | 'MAIL_FROM'
   | 'APP_URL'
-  | 'GITHUB_REPOSITORY_ALLOWED'
 
 const defaults: Partial<Record<Name, string>> = {
   MAIL_FROM: 'Freerider-bevakning <bevakning@oskarostlind.se>',
-  GITHUB_REPOSITORY_ALLOWED: 'oskarostlind/freerider-bevakning',
 }
 
 export function env(name: Name): string {
